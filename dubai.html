@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dream UAE — Dynamic Blog (Single File, Multi-Page Feel)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg: #070a10;
+      --bg-2:#0b0f17;
+      --fg:#e8ecf1;
+      --muted:#9aa7bd;
+      --brand:#58c1ff;
+      --brand-2:#a06bff;
+      --ring: rgba(88,193,255,.4);
+      --glass: rgba(255,255,255,.06);
+      --nav-h: 64px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0; font-family:Poppins,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Arial; color:var(--fg);
+      background:
+        radial-gradient(1200px 600px at 80% -10%, rgba(160,107,255,.25), transparent 40%),
+        radial-gradient(900px 500px at -10% 10%, rgba(88,193,255,.18), transparent 40%),
+        linear-gradient(180deg, var(--bg), var(--bg-2) 40%);
+      overflow-x:hidden;
+    }
+    a{color:inherit;text-decoration:none}
+
+    /* NAV */
+    nav{position:sticky; top:0; z-index:60; backdrop-filter:saturate(140%) blur(10px);
+      background:linear-gradient(180deg, rgba(7,10,16,.85), rgba(7,10,16,.45));
+      border-bottom:1px solid rgba(255,255,255,.06); height:var(--nav-h); display:flex; align-items:center}
+    .container{max-width:1200px; margin:0 auto; padding:0 24px}
+    .nav-inner{display:flex; align-items:center; justify-content:space-between}
+    .brand{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.4px}
+    .logo{width:30px;height:30px;border-radius:10px;background:conic-gradient(from 220deg,var(--brand),var(--brand-2)); box-shadow:0 0 18px rgba(88,193,255,.45)}
+    .tabs{display:flex; gap:8px; flex-wrap:wrap}
+    .tab{padding:9px 14px; border-radius:12px; border:1px solid transparent; opacity:.9}
+    .tab:hover{border-color:var(--ring); box-shadow:0 0 0 6px rgba(88,193,255,.08); opacity:1}
+    .tab.active{background:linear-gradient(180deg, rgba(88,193,255,.16), rgba(160,107,255,.16)); border-color:var(--ring)}
+
+    /* CANVAS HERO BACKGROUND */
+    header.hero{position:relative; overflow:hidden}
+    #bg-canvas{position:absolute; inset:0; z-index:-1}
+
+    /* PAGE SHELL */
+    main{position:relative}
+    .page{display:none; min-height:calc(100vh - var(--nav-h)); padding-bottom:38px}
+    .page.active{display:block}
+
+    /* PAGE TRANSITIONS */
+    .page.entering{animation:pageIn .45s ease both}
+    .page.leaving{animation:pageOut .35s ease both}
+    @keyframes pageIn{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:translateY(0)}}
+    @keyframes pageOut{from{opacity:1; transform:translateY(0)} to{opacity:0; transform:translateY(-8px)}}
+
+    /* HERO per page */
+    .hero-wrap{position:relative; padding:72px 0 28px; text-align:center}
+    .hero-wrap .kicker{color:var(--muted); letter-spacing:.18em; font-size:.8rem}
+    .hero-wrap h1{font-size:clamp(2rem, 4vw, 3rem); margin:12px 0 10px; line-height:1.1}
+    .hero-wrap .lead{max-width:850px; margin:0 auto; color:#cdd7e6}
+    .hero-wrap::after{content:""; position:absolute; inset:0; z-index:-1; opacity:.22; background-size:cover; background-position:center}
+
+    /* distinct hero images */
+    .page[data-route="home"] .hero-wrap::after{background-image:url('https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?q=80&w=1600&auto=format&fit=crop')}
+    .page[data-route="places"] .hero-wrap::after{background-image:url('https://images.unsplash.com/photo-1509017174183-0b7b0bcd297f?q=80&w=1600&auto=format&fit=crop')}
+    .page[data-route="stories"] .hero-wrap::after{background-image:url('https://images.unsplash.com/photo-1533371452382-d45a9da51ad9?q=80&w=1600&auto=format&fit=crop')}
+    .page[data-route="gallery"] .hero-wrap::after{background-image:url('https://images.unsplash.com/photo-1505852679233-d9fd70aff56d?q=80&w=1600&auto=format&fit=crop')}
+
+    /* Story page hero images */
+    .page[data-route="story-liwa"] .hero-wrap::after{background-image:url('https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1600&auto=format&fit=crop')}
+    .page[data-route="story-souks"] .hero-wrap::after{background-image:url('https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=1600&auto=format&fit=crop')}
+    .page[data-route="story-al-ain"] .hero-wrap::after{background-image:url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=1600&auto=format&fit=crop')}
+    .page[data-route="story-mosque"] .hero-wrap::after{background-image:url('https://images.unsplash.com/photo-1543002588-bfa74002ed7e?q=80&w=1600&auto=format&fit=crop')}
+
+    /* GRID + CARDS */
+    .content{padding:20px 24px}
+    .grid{display:grid; gap:18px}
+    @media(min-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(min-width:1000px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03)); border:1px solid rgba(255,255,255,.08); border-radius:18px; overflow:hidden; position:relative; isolation:isolate; box-shadow:0 10px 30px rgba(0,0,0,.35); transition:transform .2s ease, box-shadow .2s ease; transform-style:preserve-3d; perspective:800px}
+    .card:hover{box-shadow:0 14px 40px rgba(0,0,0,.5)}
+    .thumb{position:relative; height:200px; overflow:hidden}
+    .card img{width:100%; height:100%; object-fit:cover; display:block; filter:saturate(1.05) contrast(1.05)}
+    .chip{position:absolute; left:12px; top:12px; padding:6px 10px; border-radius:999px; font-size:.75rem; background:rgba(7,10,16,.55); border:1px solid rgba(255,255,255,.15)}
+    .card .body{padding:14px 14px 18px}
+    .card h3{margin:4px 0 8px; font-size:1.05rem}
+    .meta{display:flex; gap:12px; color:var(--muted); font-size:.85rem}
+    .tilt{will-change:transform}
+
+    /* STORIES list cards */
+    .story{display:grid; gap:12px; grid-template-columns:160px 1fr; align-items:center; padding:12px; border-radius:14px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.04)}
+    .story img{width:160px; height:110px; object-fit:cover; border-radius:12px}
+    .story .meta{margin-top:6px}
+
+    /* GALLERY grid */
+    .gallery{columns:1; column-gap:16px}
+    @media(min-width:800px){.gallery{columns:2}}
+    @media(min-width:1100px){.gallery{columns:3}}
+    .gallery figure{break-inside:avoid; margin:0 0 16px; border-radius:14px; overflow:hidden; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08)}
+    .gallery img{width:100%; height:auto; display:block}
+    .gallery figcaption{padding:10px 12px; color:#cdd7e6; font-size:.9rem}
+
+    /* LIGHTBOX */
+    .lightbox{position:fixed; inset:0; display:none; place-items:center; background:rgba(0,0,0,.65); z-index:80}
+    .lightbox.open{display:grid; animation:fadeIn .2s ease}
+    .lightbox img{max-width:92vw; max-height:82vh; border-radius:16px}
+    @keyframes fadeIn{from{opacity:0} to{opacity:1}}
+
+    /* REVEAL */
+    .reveal{opacity:0; transform:translateY(8px); transition:.6s ease}
+    .reveal.visible{opacity:1; transform:translateY(0)}
+
+    /* ORBS */
+    .orb{position:absolute; border-radius:50%; filter:blur(50px); opacity:.14; pointer-events:none}
+    .orb.one{width:220px; height:220px; right:6%; top:340px; background:radial-gradient(circle at 30% 30%, var(--brand), transparent 60%)}
+    .orb.two{width:260px; height:260px; left:8%; top:1200px; background:radial-gradient(circle at 30% 30%, var(--brand-2), transparent 60%)}
+
+    footer{border-top:1px solid rgba(255,255,255,.07); color:#aab6c9; padding:36px 24px; text-align:center}
+
+    /* Story page content */
+    .article{max-width:900px; margin:0 auto; line-height:1.75; color:#d8e1ef}
+    .article .byline{color:#a9b6cb; margin:6px 0 18px}
+    .pill{display:inline-block; padding:6px 10px; border:1px solid rgba(255,255,255,.15); border-radius:999px; font-size:.8rem; color:#cfe6ff}
+    .actions{display:flex; gap:10px; margin:14px 0 24px; flex-wrap:wrap}
+    .btn{padding:10px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06)}
+    .btn:hover{border-color:var(--ring)}
+    .related{margin-top:28px}
+    .related h4{margin:0 0 10px}
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <nav>
+    <div class="container nav-inner">
+      <div class="brand"><div class="logo"></div> Dream UAE</div>
+      <div class="tabs" id="tabs">
+        <a class="tab" href="#/home">Home</a>
+        <a class="tab" href="#/places">Places</a>
+        <a class="tab" href="#/stories">Stories</a>
+        <a class="tab" href="#/gallery">Gallery</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <!-- HOME PAGE -->
+    <section class="page active" data-route="home">
+      <header class="hero hero-wrap">
+        <div class="container">
+          <div class="kicker">WELCOME • SKYLINES • DESERT</div>
+          <h1>Dream UAE Blog (Single File)</h1>
+          <p class="lead">Four full pages in one HTML — now with standalone story pages that feel like separate URLs.</p>
+        </div>
+      </header>
+      <div class="content container">
+        <div class="grid">
+          <article class="card tilt reveal">
+            <div class="thumb">
+              <img loading="lazy" src="https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?q=80&w=1400&auto=format&fit=crop" alt="Dubai Skyline"/>
+              <span class="chip">Dubai</span>
+            </div>
+            <div class="body">
+              <h3>Skylines & Sands</h3>
+              <p>From the Burj Khalifa to tranquil desert dunes — find your balance between sci‑fi cityscapes and timeless horizons.</p>
+              <div class="meta"><span>5 min read</span><span>Guide</span></div>
+            </div>
+          </article>
+          <article class="card tilt reveal" data-go="#/stories">
+            <div class="thumb">
+              <img loading="lazy" src="https://images.unsplash.com/photo-1564507592333-c60657eea523?q=80&w=1400&auto=format&fit=crop" alt="Sheikh Zayed Grand Mosque"/>
+              <span class="chip">Stories</span>
+            </div>
+            <div class="body">
+              <h3>Fresh Stories</h3>
+              <p>Read long‑form travel notes set across the Emirates with dedicated pages.</p>
+              <div class="meta"><span>4 stories</span></div>
+            </div>
+          </article>
+          <article class="card tilt reveal" data-go="#/gallery">
+            <div class="thumb">
+              <img loading="lazy" src="https://images.unsplash.com/photo-1529243856184-fd5465488984?q=80&w=1400&auto=format&fit=crop" alt="Sharjah heritage"/>
+              <span class="chip">Gallery</span>
+            </div>
+            <div class="body">
+              <h3>Visual Gallery</h3>
+              <p>Open a lightbox and explore iconic locations from Dubai to Abu Dhabi.</p>
+              <div class="meta"><span>12+ photos</span></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLACES PAGE -->
+    <section class="page" data-route="places">
+      <header class="hero hero-wrap">
+        <div class="container">
+          <div class="kicker">EXPLORE • LANDMARKS</div>
+          <h1>Famous Places</h1>
+          <p class="lead">Hover to tilt; click any card to jump to Gallery. These use a real‑time 3D tilt with a parallax shine.</p>
+        </div>
+      </header>
+      <div class="content container">
+        <div class="grid">
+          <article class="card tilt reveal" data-go="#/gallery">
+            <div class="thumb">
+              <img loading="lazy" src="https://images.unsplash.com/photo-1512453979798-5ea266f8880c?q=80&w=1400&auto=format&fit=crop" alt="Burj Khalifa"/>
+              <span class="chip">Burj Khalifa</span>
+            </div>
+            <div class="body">
+              <h3>Burj Khalifa</h3>
+              <p>Touch the sky: 830m of architectural ambition.</p>
+              <div class="meta"><span>View deck</span><span>Dubai</span></div>
+            </div>
+          </article>
+          <article class="card tilt reveal" data-go="#/gallery">
+            <div class="thumb">
+              <img loading="lazy" src="https://images.unsplash.com/photo-1509017174183-0b7b0bcd297f?q=80&w=1400&auto=format&fit=crop" alt="Desert Safari"/>
+              <span class="chip">Desert Safari</span>
+            </div>
+            <div class="body">
+              <h3>Red Dunes Safari</h3>
+              <p>Golden hour, camel tracks, and sand‑board thrills.</p>
+              <div class="meta"><span>Adventure</span><span>Dubai</span></div>
+            </div>
+          </article>
+          <article class="card tilt reveal" data-go="#/gallery">
+            <div class="thumb">
+              <img loading="lazy" src="https://images.unsplash.com/photo-1546410531-bb4caa6b424d?q=80&w=1400&auto=format&fit=crop" alt="Grand Mosque"/>
+              <span class="chip">Grand Mosque</span>
+            </div>
+            <div class="body">
+              <h3>Sheikh Zayed Grand Mosque</h3>
+              <p>Ivory domes mirrored in calm pools.</p>
+              <div class="meta"><span>Landmark</span><span>Abu Dhabi</span></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- STORIES LIST PAGE -->
+    <section class="page" data-route="stories">
+      <header class="hero hero-wrap">
+        <div class="container">
+          <div class="kicker">STORIES • TRAVEL NOTES</div>
+          <h1>Stories from the Emirates</h1>
+          <p class="lead">Click a card to open its dedicated page with full narrative and related stories.</p>
+        </div>
+      </header>
+      <div class="content container">
+        <div class="grid" style="grid-template-columns:1fr;">
+          <a class="story reveal" href="#/story-liwa">
+            <img loading="lazy" src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1000&auto=format&fit=crop" alt="Liwa Desert"/>
+            <div>
+              <h3>Desert Adventure in Liwa</h3>
+              <div class="meta"><span>Liwa, Abu Dhabi</span><span>March 12, 2024</span><span>6 min read</span></div>
+              <p>Sunset over endless dunes, camel bells, and a Bedouin fire that stitched the night together.</p>
+            </div>
+          </a>
+          <a class="story reveal" href="#/story-souks">
+            <img loading="lazy" src="https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=1000&auto=format&fit=crop" alt="Dubai Souk"/>
+            <div>
+              <h3>Exploring the Old Souks of Dubai</h3>
+              <div class="meta"><span>Deira & Bur Dubai</span><span>May 3, 2024</span><span>5 min read</span></div>
+              <p>Colorful spices, gold shop glow, and abra rides tying both banks with stories.</p>
+            </div>
+          </a>
+          <a class="story reveal" href="#/story-al-ain">
+            <img loading="lazy" src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=1000&auto=format&fit=crop" alt="Al Ain Night"/>
+            <div>
+              <h3>A Night Under the Stars in Al Ain</h3>
+              <div class="meta"><span>Al Ain Desert</span><span>Nov 8, 2024</span><span>7 min read</span></div>
+              <p>Cool sand, meteor streaks, and a kettle that sang us into silence.</p>
+            </div>
+          </a>
+          <a class="story reveal" href="#/story-mosque">
+            <img loading="lazy" src="https://images.unsplash.com/photo-1543002588-bfa74002ed7e?q=80&w=1000&auto=format&fit=crop" alt="Sheikh Zayed Grand Mosque"/>
+            <div>
+              <h3>The Magic of Sheikh Zayed Grand Mosque</h3>
+              <div class="meta"><span>Abu Dhabi</span><span>Jan 15, 2025</span><span>6 min read</span></div>
+              <p>Marble and light in quiet conversation over reflecting pools.</p>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- STORY: LIWA -->
+    <section class="page" data-route="story-liwa">
+      <header class="hero hero-wrap">
+        <div class="container">
+          <div class="kicker">STORY • ADVENTURE</div>
+          <h1>Desert Adventure in Liwa</h1>
+          <p class="lead">Liwa, Abu Dhabi — March 12, 2024</p>
+        </div>
+      </header>
+      <div class="content container">
+        <article class="article">
+          <div class="actions">
+            <a class="btn" href="#/stories">← Back to Stories</a>
+            <span class="pill">6 min read</span>
+          </div>
+          <p>We arrived at the Liwa crescent when the sun slid low, spilling copper across ridgelines that looked like sleeping dragons. The dunes shifted with wind‑drawn calligraphy; every step wrote and erased itself in the same breath. A camel caravan padded by, soft bells chiming like distant glass. Our guide passed dates and thick, sweet coffee, and for a moment the world reduced to sugar, cardamom, and sky.</p>
+          <p>After the heat dropped, we climbed a ridge to watch the desert change color — saffron to rose to indigo. Down at camp, a grill hissed and the tea kettle ticked. Stories braided from pearl divers and falconers, from long roads and family feasts. When the constellations burned clear, the sand turned to velvet under our palms. The wind wrote new lines and we read them with our faces, eyes closed, memorizing the silence.</p>
+          <p>Before dawn, I walked to the edge of the camp. The horizon was a graphite line, then a blade of gold. Somewhere behind me, someone laughed awake. The first light touched the dunes and they breathed — as if the desert had been holding it in all night and finally exhaled.</p>
+
+          <div class="related">
+            <h4>Related Stories</h4>
+            <div class="grid">
+              <article class="card tilt" data-go="#/story-souks">
+                <div class="thumb"><img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=1200&auto=format&fit=crop" alt="Dubai Souks"></div>
+                <div class="body"><h3>Old Souks of Dubai</h3><div class="meta"><span>Deira</span></div></div>
+              </article>
+              <article class="card tilt" data-go="#/story-al-ain">
+                <div class="thumb"><img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=1200&auto=format&fit=crop" alt="Al Ain Night"></div>
+                <div class="body"><h3>Stars in Al Ain</h3><div class="meta"><span>Al Ain</span></div></div>
+              </article>
+              <article class="card tilt" data-go="#/story-mosque">
+                <div class="thumb"><img src="https://images.unsplash.com/photo-1543002588-bfa74002ed7e?q=80&w=1200&auto=format&fit=crop" alt="Grand Mosque"></div>
+                <div class="body"><h3>Grand Mosque Magic</h3><div class="meta"><span>Abu Dhabi</span></div></div>
+              </article>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- STORY: SOUKS -->
+    <section class="page" data-route="story-souks">
+      <header class="hero hero-wrap">
+        <div class="container">
+          <div class="kicker">STORY • HERITAGE</div>
+          <h1>Exploring the Old Souks of Dubai</h1>
+          <p class="lead">Deira & Bur Dubai — May 3, 2024</p>
+        </div>
+      </header>
+      <div class="content container">
+        <article class="article">
+          <div class="actions">
+            <a class="btn" href="#/stories">← Back to Stories</a>
+            <span class="pill">5 min read</span>
+          </div>
+          <p>The abra skimmed the surface of the Creek like a polished thought, ferrying us from Bur Dubai to Deira. On the Deira side, the air thickened with cumin, cardamom, and saffron. Shopkeepers lifted jars and laughed us closer, holding out tiny spoons like invitations. In the Gold Souk, windows shone like small suns; bangles nested by the hundreds, each reflecting our faces in miniature.</p>
+          <p>We ducked into a quiet alley just as the call to prayer rolled over the rooftops. A boy zipped by with a cart of fabric bolts, the colors fanning out as he turned the corner. We bargained badly for a brass lamp and lost happily. Over sweet karak tea, we watched the Creek traffic thread both banks: cargo dhows heavy with memory, abras light with talk and phones and a breeze that kept lifting the edge of the afternoon.</p>
+          <p>By dusk, we knew how to get lost on purpose — stepping into courtyards where wind towers spill cool air, where museums hide in coral‑stone houses. The souks let us move at their pace, which is to say, not ours, but the city’s own rhythm of trade and tide.</p>
+
+          <div class="related">
+            <h4>Related Stories</h4>
+            <div class="grid">
+              <article class="card tilt" data-go="#/story-liwa">
+                <div class="thumb"><img src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1200&auto=format&fit=crop" alt="Liwa Desert"></div>
+                <div class="body"><h3>Liwa Adventure</h3><div class="meta"><span>Abu Dhabi</span></div></div>
+              </article>
+              <article class="card tilt" data-go="#/story-al-ain">
+                <div class="thumb"><img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=1200&auto=format&fit=crop" alt="Al Ain Night"></div>
+                <div class="body"><h3>Stars in Al Ain</h3><div class="meta"><span>Al Ain</span></div></div>
+              </article>
+              <article class="card tilt" data-go="#/story-mosque">
+                <div class="thumb"><img src="https://images.unsplash.com/photo-1543002588-bfa74002ed7e?q=80&w=1200&auto=format&fit=crop" alt="Grand Mosque"></div>
+                <div class="body"><h3>Grand Mosque Magic</h3><div class="meta"><span>Abu Dhabi</span></div></div>
+              </article>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- STORY: AL AIN -->
+    <section class="page" data-route="story-al-ain">
+      <header class="hero hero-wrap">
+        <div class="container">
+          <div class="kicker">STORY • NIGHT SKY</div>
+          <h1>A Night Under the Stars in Al Ain</h1>
+          <p class="lead">Al Ain Desert — November 8, 2024</p>
+        </div>
+      </header>
+      <div class="content container">
+        <article class="article">
+          <div class="actions">
+            <a class="btn" href="#/stories">← Back to Stories</a>
+            <span class="pill">7 min read</span>
+          </div>
+          <p>When the generator clicked off, the night unfurled — a dark silk pulled across the dunes. We lay back on warm sand that slowly cooled to the temperature of memory. A guide pointed out constellations with a laser, the beam slicing a path to Orion’s belt, to the Pleiades spilling light like a dropped necklace. Somewhere behind us, a kettle began to sing and the smell of mint rose through the stars.</p>
+          <p>Al Ain’s quiet is not empty; it is full of small sounds: a zipper, the brush of fabric, a fox’s soft print. The meteor shower arrived late, and we cheered each streak automatically, like applause at the end of a song. After midnight the wind shifted, and the tent ropes thrummed a low chord. I fell asleep to that note, and woke before dawn to find the desert gently rearranged, our footprints edited, the night’s secrets folded away.</p>
+          <p>We drove to Jebel Hafeet for sunrise, the road curling up the mountain like a ribbon. From the overlook, the desert looked less like a sea and more like time itself — layered, patient, and bright at the edges.</p>
+
+          <div class="related">
+            <h4>Related Stories</h4>
+            <div class="grid">
+              <article class="card tilt" data-go="#/story-liwa">
+                <div class="thumb"><img src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1200&auto=format&fit=crop" alt="Liwa Desert"></div>
+                <div class="body"><h3>Liwa Adventure</h3><div class="meta"><span>Abu Dhabi</span></div></div>
+              </article>
+              <article class="card tilt" data-go="#/story-souks">
+                <div class="thumb"><img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=1200&auto=format&fit=crop" alt="Dubai Souks"></div>
+                <div class="body"><h3>Old Souks of Dubai</h3><div class="meta"><span>Deira</span></div></div>
+              </article>
+              <article class="card tilt" data-go="#/story-mosque">
+                <div class="thumb"><img src="https://images.unsplash.com/photo-1543002588-bfa74002ed7e?q=80&w=1200&auto=format&fit=crop" alt="Grand Mosque"></div>
+                <div class="body"><h3>Grand Mosque Magic</h3><div class="meta"><span>Abu Dhabi</span></div></div>
+              </article>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- STORY: MOSQUE -->
+    <section class="page" data-route="story-mosque">
+      <header class="hero hero-wrap">
+        <div class="container">
+          <div class="kicker">STORY • ARCHITECTURE</div>
+          <h1>The Magic of Sheikh Zayed Grand Mosque</h1>
+          <p class="lead">Abu Dhabi — January 15, 2025</p>
+        </div>
+      </header>
+      <div class="content container">
+        <article class="article">
+          <div class="actions">
+            <a class="btn" href="#/stories">← Back to Stories</a>
+            <span class="pill">6 min read</span>
+          </div>
+          <p>The first time I saw the mosque at blue hour, the domes hovered like pale moons, and the colonnades mirrored themselves forever in the still water. Marble underfoot felt cool, a relief after the day. I traced the inlay — lapis, jasper, and mother‑of‑pearl — flowers pinned in stone, a garden that never wilts. The hush was a kind of architecture too, built from respect, from soft steps and low voices.</p>
+          <p>Inside, the chandelier threw galaxies across the carpet, and tourists slowed to become pilgrims of quiet. Guides spoke of symmetry and scale, of how light moves here like a guest who knows the house well. Outside, the evening wind tugged gently at the abayas and kanduras. When the call to prayer rose, the whole space seemed to breathe out and in again, and I realized the mosque’s beauty is not a performance but a conversation — between craft and light, between city and sky.</p>
+          <p>On the way out, I turned back once more and saw my reflection fold into the pool. It felt right to leave a version of myself there, to be kept with the others who paused and looked and felt very small, and very grateful.</p>
+
+          <div class="related">
+            <h4>Related Stories</h4>
+            <div class="grid">
+              <article class="card tilt" data-go="#/story-liwa">
+                <div class="thumb"><img src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1200&auto=format&fit=crop" alt="Liwa Desert"></div>
+                <div class="body"><h3>Liwa Adventure</h3><div class="meta"><span>Abu Dhabi</span></div></div>
+              </article>
+              <article class="card tilt" data-go="#/story-souks">
+                <div class="thumb"><img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=1200&auto=format&fit=crop" alt="Dubai Souks"></div>
+                <div class="body"><h3>Old Souks of Dubai</h3><div class="meta"><span>Deira</span></div></div>
+              </article>
+              <article class="card tilt" data-go="#/story-al-ain">
+                <div class="thumb"><img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=1200&auto=format&fit=crop" alt="Al Ain Night"></div>
+                <div class="body"><h3>Stars in Al Ain</h3><div class="meta"><span>Al Ain</span></div></div>
+              </article>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- GALLERY PAGE (own hero, image masonry + maps) -->
+    <section class="page" data-route="gallery">
+      <header class="hero hero-wrap">
+        <div class="container">
+          <div class="kicker">IMAGES • MAPS</div>
+          <h1>Gallery & Map</h1>
+          <p class="lead">Tap any photo to open it in a lightbox. Scroll down for quick embedded maps.</p>
+        </div>
+      </header>
+      <div class="content container">
+        <div class="gallery reveal" id="gallery">
+          <figure><img loading="lazy" src="https://images.unsplash.com/photo-1505852679233-d9fd70aff56d?q=80&w=1400&auto=format&fit=crop" alt="Palm Jumeirah"/><figcaption>Palm Jumeirah</figcaption></figure>
+          <figure><img loading="lazy" src="https://images.unsplash.com/photo-1512453979798-5ea266f8880c?q=80&w=1400&auto=format&fit=crop" alt="Burj Khalifa"/><figcaption>Burj Khalifa</figcaption></figure>
+          <figure><img loading="lazy" src="https://images.unsplash.com/photo-1546410531-bb4caa6b424d?q=80&w=1400&auto=format&fit=crop" alt="Grand Mosque"/><figcaption>Sheikh Zayed Grand Mosque</figcaption></figure>
+          <figure><img loading="lazy" src="https://images.unsplash.com/photo-1509017174183-0b7b0bcd297f?q=80&w=1400&auto=format&fit=crop" alt="Desert Safari"/><figcaption>Red Dunes Safari</figcaption></figure>
+          <figure><img loading="lazy" src="https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?q=80&w=1400&auto=format&fit=crop" alt="Dubai Skyline"/><figcaption>Dubai Skyline</figcaption></figure>
+          <figure><img loading="lazy" src="https://images.unsplash.com/photo-1564507592333-c60657eea523?q=80&w=1400&auto=format&fit=crop" alt="Abu Dhabi Mosque"/><figcaption>Quiet Grandeur</figcaption></figure>
+        </div>
+
+        <div class="grid" style="margin-top:18px">
+          <article class="card reveal">
+            <div class="thumb" style="height:300px">
+              <iframe title="Map: Burj Khalifa" width="100%" height="100%" frameborder="0"
+                src="https://www.openstreetmap.org/export/embed.html?bbox=55.269%2C25.189%2C55.276%2C25.199&layer=mapnik&marker=25.1972%2C55.2744"></iframe>
+              <span class="chip">Map</span>
+            </div>
+            <div class="body">
+              <h3>Burj Khalifa — Map</h3>
+              <p>Zoom & pan inside the embed.</p>
+            </div>
+          </article>
+          <article class="card reveal">
+            <div class="thumb" style="height:300px">
+              <iframe title="Map: Sheikh Zayed Grand Mosque" width="100%" height="100%" frameborder="0"
+                src="https://www.openstreetmap.org/export/embed.html?bbox=54.472%2C24.401%2C54.483%2C24.413&layer=mapnik&marker=24.4128%2C54.4761"></iframe>
+              <span class="chip">Map</span>
+            </div>
+            <div class="body">
+              <h3>Sheikh Zayed Grand Mosque — Map</h3>
+              <p>Find your bearings before you go.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="orb one"></div>
+  <div class="orb two"></div>
+
+  <footer>
+    Built as a single HTML file. Stories open as dedicated pages with smooth transitions.
+  </footer>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image preview">
+    <img alt="Preview" />
+  </div>
+
+  <script>
+    // --- Animated particle background ---
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let w, h, dpr = Math.max(1, window.devicePixelRatio || 1);
+    const stars = Array.from({length: 90}, () => ({ x: Math.random(), y: Math.random(), z: Math.random() }));
+    function resize(){ w = canvas.width = innerWidth * dpr; h = canvas.height = 460 * dpr; canvas.style.height = '460px'; }
+    function draw(){
+      ctx.clearRect(0,0,w,h);
+      for(const s of stars){
+        s.z -= 0.002; if(s.z <= 0) s.z = 1;
+        const sx = (s.x - .5) * w / s.z + w/2;
+        const sy = (s.y - .5) * h / s.z + h/2;
+        const r = (1 - s.z) * 2.2 * dpr;
+        ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI*2);
+        const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r*4);
+        g.addColorStop(0, 'rgba(88,193,255,.9)'); g.addColorStop(1, 'rgba(10,15,25,0)');
+        ctx.fillStyle = g; ctx.fill();
+      }
+      requestAnimationFrame(draw);
+    }
+    addEventListener('resize', resize); resize(); draw();
+
+    // --- Router with animated transitions (supports all pages including story pages) ---
+    const routes = [...document.querySelectorAll('.page')];
+    const tabs = [...document.querySelectorAll('.tab')];
+    let current = routes.find(r => r.classList.contains('active'));
+
+    function showRoute(target){
+      if(!target || target === current) return;
+      // set tabs active state for top-level pages only
+      const top = ['home','places','stories','gallery'];
+      const routeName = target.dataset.route;
+      tabs.forEach(t => t.classList.toggle('active', top.includes(routeName) && t.getAttribute('href') === `#/${routeName}`));
+      // animate out current
+      if(current){ current.classList.remove('active'); current.classList.add('leaving');
+        current.addEventListener('animationend', () => current.classList.remove('leaving'), {once:true}); }
+      // animate in target
+      target.classList.add('active','entering');
+      target.addEventListener('animationend', () => target.classList.remove('entering'), {once:true});
+      // scroll to top of main on route change
+      document.querySelector('main').scrollIntoView({behavior:'smooth'});
+      current = target;
+    }
+
+    function setRoute(){
+      const hash = (location.hash.replace('#/','') || 'home');
+      const target = routes.find(sec => sec.dataset.route === hash) || routes.find(sec => sec.dataset.route === 'home');
+      // Set tab state
+      const top = ['home','places','stories','gallery'];
+      tabs.forEach(t => t.classList.toggle('active', top.includes(hash) && t.getAttribute('href') === `#/${hash}`));
+      if(!current){ current = target; current.classList.add('active'); return; }
+      showRoute(target);
+    }
+    addEventListener('hashchange', setRoute); setRoute();
+
+    // --- 3D tilt on cards ---
+    (function tiltCards(){
+      function bind(container=document){
+        container.querySelectorAll('.tilt').forEach(card => {
+          const r = 10; // degrees
+          if(card.__tiltBound) return; card.__tiltBound = true;
+          const shine = document.createElement('div');
+          shine.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:radial-gradient(600px 200px at 0 0, rgba(255,255,255,.18), transparent 60%);mix-blend-mode:overlay;opacity:0;transition:opacity .2s;';
+          card.appendChild(shine);
+          card.addEventListener('mousemove', (e) => {
+            const rect = card.getBoundingClientRect();
+            const px = (e.clientX - rect.left)/rect.width - .5;
+            const py = (e.clientY - rect.top)/rect.height - .5;
+            card.style.transform = `rotateX(${-py*r}deg) rotateY(${px*r}deg) translateZ(0)`;
+            shine.style.opacity = 1;
+            shine.style.background = `radial-gradient(600px 200px at ${e.clientX-rect.left}px ${e.clientY-rect.top}px, rgba(255,255,255,.18), transparent 60%)`;
+          });
+          ['mouseleave','blur'].forEach(ev => card.addEventListener(ev, () => { card.style.transform = ''; shine.style.opacity = 0; }));
+          // Click-through navigation if data-go present
+          card.addEventListener('click', () => { const go = card.getAttribute('data-go'); if(go) location.hash = go; });
+        });
+      }
+      bind();
+      // Re-bind on route change for newly visible sections (related cards)
+      window.addEventListener('hashchange', () => setTimeout(()=>bind(document.querySelector('main')), 0));
+    })();
+
+    // --- Reveal on scroll ---
+    const io = new IntersectionObserver((entries)=>{
+      entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('visible'); })
+    },{threshold:.12});
+    document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+    // --- Lightbox for gallery ---
+    const lb = document.getElementById('lightbox');
+    const lbImg = lb.querySelector('img');
+    document.getElementById('gallery').addEventListener('click', (e)=>{
+      const img = e.target.closest('img');
+      if(!img) return;
+      lbImg.src = img.src;
+      lb.classList.add('open');
+    });
+    lb.addEventListener('click', ()=> lb.classList.remove('open'));
+  </script>
+</body>
+</html>
